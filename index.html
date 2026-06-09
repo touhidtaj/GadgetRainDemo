@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="Created by Touhidul Islam with WOWSlider, Mobile : +88 01787188885, Portfolio: https://zaap.bio/TouhidDesign">
+<title>Gadget Rain</title>
+
+<style>
+html,
+body{
+    margin:0;
+    padding:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#f3f3f3;
+}
+
+#scene{
+    width:100vw;
+    height:100vh;
+    position:relative;
+}
+
+canvas{
+    display:block;
+}
+
+.title{
+    position:absolute;
+    top:30px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:100;
+    font-size:48px;
+    font-weight:700;
+    font-family:Arial, sans-serif;
+    color:#111;
+    text-align:center;
+    pointer-events:none;
+}
+
+.subtitle{
+    font-size:22px;
+    margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<div id="scene">
+    <div class="title">
+        🎉 Gadget Rain
+        <div class="subtitle">
+            Smartwatch • TV • Phone • Earbuds
+        </div>
+    </div>
+</div>
+
+<script src="matter.min.js"></script>
+
+<script>
+
+const {
+    Engine,
+    Render,
+    Runner,
+    World,
+    Bodies,
+    Composite
+} = Matter;
+
+//////////////////////////////////////////////////
+// ENGINE
+//////////////////////////////////////////////////
+
+const engine = Engine.create();
+
+engine.gravity.y = 1.5;
+
+const world = engine.world;
+
+const width = window.innerWidth;
+const height = window.innerHeight;
+
+//////////////////////////////////////////////////
+// RENDERER
+//////////////////////////////////////////////////
+
+const render = Render.create({
+    element: document.getElementById("scene"),
+    engine: engine,
+    options: {
+        width: width,
+        height: height,
+        wireframes: false,
+        background: "transparent"
+    }
+});
+
+Render.run(render);
+
+const runner = Runner.create();
+Runner.run(runner, engine);
+
+//////////////////////////////////////////////////
+// FLOOR
+//////////////////////////////////////////////////
+
+const floor = Bodies.rectangle(
+    width / 2,
+    height - 10,
+    width * 3,
+    40,
+    {
+        isStatic: true,
+        render: {
+            visible: false
+        }
+    }
+);
+
+World.add(world, floor);
+
+//////////////////////////////////////////////////
+// GADGET DEFINITIONS
+//////////////////////////////////////////////////
+
+const gadgets = [
+
+{
+    image: "images/earbuds.png",
+    width: 67,
+    height: 65,
+    chance: 35
+},
+
+{
+    image: "images/phone.png",
+    width: 107,
+    height: 199,
+    chance: 30
+},
+
+{
+    image: "images/smartwatch.png",
+    width: 132,
+    height: 137,
+    chance: 25
+},
+
+{
+    image: "images/tv.png",
+    width: 281,
+    height: 249,
+    chance: 10
+}
+
+];
+
+//////////////////////////////////////////////////
+// RANDOM PICKER
+//////////////////////////////////////////////////
+
+function pickGadget() {
+
+    const total = gadgets.reduce(
+        (sum, item) => sum + item.chance,
+        0
+    );
+
+    let rand = Math.random() * total;
+
+    for (const item of gadgets) {
+
+        if (rand < item.chance) {
+            return item;
+        }
+
+        rand -= item.chance;
+    }
+
+    return gadgets[0];
+}
+
+//////////////////////////////////////////////////
+// SPAWN GADGET
+//////////////////////////////////////////////////
+
+function spawnGadget() {
+
+    const gadget = pickGadget();
+
+    const x =
+        width / 2 +
+        (Math.random() - 0.5) * 350;
+
+    const y = -300;
+
+    const body = Bodies.rectangle(
+        x,
+        y,
+        gadget.width,
+        gadget.height,
+        {
+
+            restitution: 0.05,
+
+            friction: 0.95,
+
+            frictionStatic: 1,
+
+            density:
+                gadget.image.includes("tv")
+                ? 0.01
+                : 0.004,
+
+            angle:
+                (Math.random() - 0.5) * 0.4,
+
+            render: {
+                sprite: {
+                    texture: gadget.image,
+                    xScale: 1,
+                    yScale: 1
+                }
+            }
+
+        }
+    );
+
+    World.add(world, body);
+}
+
+//////////////////////////////////////////////////
+// START RAIN
+//////////////////////////////////////////////////
+
+const rainInterval = setInterval(
+    spawnGadget,
+    120
+);
+
+//////////////////////////////////////////////////
+// STOP AFTER 30 SECONDS
+//////////////////////////////////////////////////
+
+setTimeout(() => {
+
+    clearInterval(rainInterval);
+
+}, 30000);
+
+//////////////////////////////////////////////////
+// CLEANUP
+//////////////////////////////////////////////////
+
+setInterval(() => {
+
+    const bodies = Composite.allBodies(world);
+
+    bodies.forEach(body => {
+
+        if (
+            !body.isStatic &&
+            body.position.y > height + 1500
+        ) {
+            World.remove(world, body);
+        }
+
+    });
+
+}, 5000);
+
+//////////////////////////////////////////////////
+// RESIZE
+//////////////////////////////////////////////////
+
+window.addEventListener("resize", () => {
+    location.reload();
+});
+
+</script>
+
+</body>
+</html>
